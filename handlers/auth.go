@@ -122,17 +122,9 @@ func ProfileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cookie, err := r.Cookie("session_id")
-
-	if err != nil {
-		http.Error(w, "Oturum açmanız gerekiyor", http.StatusUnauthorized)
-		return
-	}
-
-	username, exists := Sessions[cookie.Value]
-
-	if !exists {
-		http.Error(w, "Oturum açmanız gerekiyor", http.StatusUnauthorized)
+	username, ok := r.Context().Value(models.UserContextKey).(string)
+	if !ok {
+		http.Error(w, "Kullanıcı bilgisi alınamadı", http.StatusInternalServerError)
 		return
 	}
 

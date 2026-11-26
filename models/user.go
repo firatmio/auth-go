@@ -2,6 +2,10 @@ package models
 
 import "golang.org/x/crypto/bcrypt"
 
+type contextKey string
+
+const UserContextKey contextKey = "username"
+
 type User struct {
 	UID          string `json:"uid"`
 	UserName     string `json:"username"`
