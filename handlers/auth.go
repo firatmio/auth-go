@@ -2,8 +2,11 @@ package handlers
 
 import (
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"main/database"
 	"main/models"
 	"net/http"
 )
@@ -46,8 +49,13 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) { // /register
 		req.DisplayName = req.UserName
 	}
 
-	if _, exists := models.Users[req.UserName]; exists {
+	_, err = database.GetUserByUsername(req.UserName)
+	if err == nil {
 		http.Error(w, "Bu kullanıcı adı zaten kullanılıyor", http.StatusConflict)
+		return
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		http.Error(w, "Veritabanı hatası", http.StatusInternalServerError)
 		return
 	}
 
@@ -64,7 +72,12 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) { // /register
 		return
 	}
 
-	models.Users[req.UserName] = user
+	err = database.CreateUser(user)
+
+	if err != nil {
+		http.Error(w, "Bir hata meydana geldi", http.StatusInternalServerError)
+		return
+	}
 
 	w.WriteHeader(http.StatusCreated)
 }
@@ -88,9 +101,9 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) { // /login
 		return
 	}
 
-	user, exists := models.Users[req.UserName]
+	user, err := database.GetUserByUsername(req.UserName)
 
-	if !exists || !user.CheckPassword(req.Password) {
+	if err != nil || !user.CheckPassword(req.Password) {
 		http.Error(w, "Kullanıcı adı veya şifre hatalı", http.StatusUnauthorized) // hangi hata türü gelmeli bilmiyorum
 		return
 	}
@@ -116,6 +129,30 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) { // /login
 	w.WriteHeader(http.StatusOK)
 }
 
+func LogoutHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Sadece POST metodu destekleniyor", http.StatusMethodNotAllowed)
+		return
+	}
+
+	cookie, err := r.Cookie("session_id")
+	if err == nil {
+		delete(Sessions, cookie.Value)
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session_id",
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   -1,
+	})
+
+	w.WriteHeader(http.StatusOK)
+
+}
+
 func ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Sadece GET metodu destekleniyor", http.StatusMethodNotAllowed)
@@ -128,10 +165,14 @@ func ProfileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, userExists := models.Users[username]
+	user, err := database.GetUserByUsername(username)
 
-	if !userExists {
-		http.Error(w, "Kullanıcı bulunamadı", http.StatusNotFound)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			http.Error(w, "Kullanıcı bulunamadı", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "Veritabanı hatası", http.StatusInternalServerError)
 		return
 	}
 
