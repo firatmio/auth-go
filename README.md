@@ -25,7 +25,7 @@ Dördüncü gün bellek tabanlı oturum (Session) yapısını tamamen kaldırıp
 - [ ] **Access & Refresh Token Yapısı:** Kısa ömürlü Access Token ve uzun ömürlü Refresh Token ile `/refresh` oturum yenileme mekanizması.
 - [ ] **Hesap Yönetimi (CRUD):** Şifre değiştirme (`PUT /change-password`) ve hesap silme (`DELETE /account`) uç noktaları.
 - [ ] **Test & Güvenlik Sertleştirmesi:** Birim testlerinin (`_test.go`) yazılması ve brute-force saldırılarına karşı Rate Limiting eklenmesi.
-- [ ] **Hesap düzenleme ve profil özelleştirmesi:** Şu an yapacağım auth sistemi genel olarak kendi uygulamalarımda kullanabileceğim bir auth sistemi olacak. Bu yüzden microservice mantığında olacak şekilde bu özellikler de eklenecek.
+- [ ] **Hesap düzenleme ve profil özelleştirmesi:** Şu an yaptığım auth sistemi genel olarak kendi uygulamalarımda kullanabileceğim bir auth sistemi olacak. Bu yüzden microservice mantığında olacak şekilde bu özellikler de eklenecek.
 
 ## Screenshot
 
