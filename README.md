@@ -1,0 +1,32 @@
+# Auth with Go
+
+Bu projede Go dilinin tüm yetkinliklerini kavrayabilmek ve öğrenebilmek için yapay zeka kullanmadan tüm her şeyi kendim yazdığım; bilmediğim yerleri internetten, forumlardan araştırdığım bir Auth sistemi yaptım.
+
+İlk gün başladığımda ilk önce `User` mantığını kurdum ve `AuthHandler` ı yaptım (`68c1bee`).
+
+İkinci gün bir `middleware` kontrolü ekledim ve ana orkestratörü (`main.go`) yazdım.
+
+Üçüncü gün `/logout` kapısını yazdım ve kalıcı veritabanı için SQL yapısını kurdum.
+
+Dördüncü gün bellek tabanlı oturum (Session) yapısını tamamen kaldırıp durumsuz (stateless) **JWT (JSON Web Token)** mimarisine geçiş yaptım.
+
+## Roadmap
+
+### Tamamlananlar
+- [x] **Kullanıcı Modeli & Şifre Güvenliği:** `User` struct yapısı, JSON etiketleme ve `bcrypt` ile şifre hash'leme/doğrulama.
+- [x] **Temel HTTP Uç Noktaları:** `/register`, `/login` ve `/profile` handler'larının yazılması.
+- [x] **Middleware & Context Yönetimi:** İstekleri araya girerek doğrulayan `AuthMiddleware` katmanı ve `context.WithValue` ile güvenli kullanıcı bilgisi aktarımı.
+- [x] **Oturum Sonlandırma:** Sunucu ve istemci (Cookie) taraflı `/logout` mekanizması.
+- [x] **Kalıcı Veritabanı (SQLite):** Verilerin disk üzerinde kalıcı saklanması için `database/sql` ve `modernc.org/sqlite` entegrasyonu.
+- [x] **JWT Mimarisi:** `golang-jwt/jwt/v5` ile imzalı token üretimi, doğrulaması ve hem `Bearer` header hem `HttpOnly` cookie desteği.
+
+### Planlananlar
+- [ ] **Ortam Değişkenleri (`.env`):** Gizli JWT anahtarı (`jwtSecret`) ve sunucu port ayarlarının kod dışına taşınması.
+- [ ] **Access & Refresh Token Yapısı:** Kısa ömürlü Access Token ve uzun ömürlü Refresh Token ile `/refresh` oturum yenileme mekanizması.
+- [ ] **Hesap Yönetimi (CRUD):** Şifre değiştirme (`PUT /change-password`) ve hesap silme (`DELETE /account`) uç noktaları.
+- [ ] **Test & Güvenlik Sertleştirmesi:** Birim testlerinin (`_test.go`) yazılması ve brute-force saldırılarına karşı Rate Limiting eklenmesi.
+
+## Screenshot
+
+![Screenshot](./.github/assets/screenshot.png)
+> *Kayıtlı olan bir kullanıcının JWT ile tanınması*
