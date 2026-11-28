@@ -8,10 +8,9 @@ import (
 	"errors"
 	"main/database"
 	"main/models"
+	"main/utils"
 	"net/http"
 )
-
-var Sessions = make(map[string]string)
 
 func generateRandomID() (string, error) {
 	bytes := make([]byte, 16)
@@ -108,25 +107,26 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) { // /login
 		return
 	}
 
-	sessionID, err := generateRandomID()
+	token, err := utils.GenerateJWT(user.UserName)
 
 	if err != nil {
 		http.Error(w, "Bir hata meydana geldi", http.StatusInternalServerError)
 		return
 	}
 
-	Sessions[sessionID] = user.UserName
-
 	http.SetCookie(w, &http.Cookie{
-		Name:     "session_id",
-		Value:    sessionID,
+		Name:     "jwt",
+		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   3600,
 	})
 
-	w.WriteHeader(http.StatusOK)
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{
+		"token": token,
+	})
 }
 
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {
@@ -135,13 +135,8 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cookie, err := r.Cookie("session_id")
-	if err == nil {
-		delete(Sessions, cookie.Value)
-	}
-
 	http.SetCookie(w, &http.Cookie{
-		Name:     "session_id",
+		Name:     "jwt",
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,

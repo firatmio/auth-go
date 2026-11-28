@@ -2,27 +2,38 @@ package middleware
 
 import (
 	"context"
-	"main/handlers"
 	"main/models"
+	"main/utils"
 	"net/http"
+	"strings"
 )
 
 func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		cookie, err := r.Cookie("session_id")
+		var tokenString string
+
+		authHeader := r.Header.Get("Authorization")
+		if strings.HasPrefix(authHeader, "Bearer ") {
+			tokenString = strings.TrimPrefix(authHeader, "Bearer ")
+		} else {
+			cookie, err := r.Cookie("jwt")
+			if err == nil {
+				tokenString = cookie.Value
+			}
+		}
+
+		if tokenString == "" {
+			http.Error(w, "Yetkilendirme bilgisi bulunamadı", http.StatusUnauthorized)
+			return
+		}
+
+		claims, err := utils.ValidateJWT(tokenString)
 		if err != nil {
-			http.Error(w, "Oturum açmanız gerekiyor", http.StatusUnauthorized)
+			http.Error(w, "Geçersiz veya süresi dolmuş token", http.StatusUnauthorized)
 			return
 		}
 
-		username, exists := handlers.Sessions[cookie.Value]
-		if !exists {
-			http.Error(w, "Oturum açmanız gerekiyor", http.StatusUnauthorized)
-			return
-		}
-
-		ctx := context.WithValue(r.Context(), models.UserContextKey, username)
-
+		ctx := context.WithValue(r.Context(), models.UserContextKey, claims.UserName)
 		next(w, r.WithContext(ctx))
 	}
 }
