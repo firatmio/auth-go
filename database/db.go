@@ -3,6 +3,7 @@ package database
 import (
 	"database/sql"
 	"main/models"
+	"os"
 
 	_ "modernc.org/sqlite"
 )
@@ -11,7 +12,12 @@ var DB *sql.DB
 
 func InitDB() error {
 	var err error
-	DB, err = sql.Open("sqlite", "./auth.db")
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		dbPath = "./auth.db"
+	}
+
+	DB, err = sql.Open("sqlite", dbPath)
 	if err != nil {
 		return err
 	}
@@ -47,4 +53,22 @@ func GetUserByUsername(username string) (models.User, error) {
 		&user.PasswordHash,
 	)
 	return user, err
+}
+
+func UpdateUserProfile(username string, displayName string, age int) error {
+	query := `UPDATE users SET display_name = ?, age = ? WHERE username = ?`
+	_, err := DB.Exec(query, displayName, age, username)
+	return err
+}
+
+func UpdateUserPassword(username string, newPasswordHash string) error {
+	query := `UPDATE users SET password_hash = ? WHERE username = ?`
+	_, err := DB.Exec(query, newPasswordHash, username)
+	return err
+}
+
+func DeleteUser(username string) error {
+	query := `DELETE FROM users WHERE username = ?`
+	_, err := DB.Exec(query, username)
+	return err
 }

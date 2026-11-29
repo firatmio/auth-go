@@ -21,6 +21,20 @@ type AuthRequest struct {
 	Age         int    `json:"age,omitempty"`
 }
 
+type UpdateProfileRequest struct {
+	DisplayName *string `json:"display_name"`
+	Age         *int    `json:"age"`
+}
+
+type ChangePasswordRequest struct {
+	OldPassword string `json:"old_password"`
+	NewPassword string `json:"new_password"`
+}
+
+type DeleteAccountRequest struct {
+	Password string `json:"password"`
+}
+
 var Users = make(map[string]User)
 
 func (u *User) CheckPassword(plainPassword string) bool {
@@ -41,4 +55,13 @@ func NewUser(uid, userName, displayName string, plainPassword string, age int) (
 		Age:          age,
 		PasswordHash: string(hashedBytes),
 	}, nil
+}
+
+func (u *User) SetPassword(newPassword string) error {
+	hashedBytes, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	u.PasswordHash = string(hashedBytes)
+	return nil
 }

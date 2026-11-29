@@ -7,18 +7,33 @@ import (
 	"main/handlers"
 	"main/middleware"
 	"net/http"
+	"os"
+
+	"github.com/joho/godotenv"
 )
 
 func main() {
+	if err := godotenv.Load(); err != nil {
+		log.Println("Uyarı: .env dosyası bulunamadı, sistem ortam değişkenleri kullanılacak.")
+	}
+
 	if err := database.InitDB(); err != nil {
 		log.Fatal(err)
 	}
 
-	http.HandleFunc("/register", handlers.RegisterHandler)
-	http.HandleFunc("/login", handlers.LoginHandler)
-	http.HandleFunc("/profile", middleware.AuthMiddleware(handlers.ProfileHandler))
-	http.HandleFunc("/logout", middleware.AuthMiddleware(handlers.LogoutHandler))
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080" // varsayılan
+	}
 
-	fmt.Println("Sunucu :8080 portunda çalışıyor...")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	http.HandleFunc("POST /register", handlers.RegisterHandler)
+	http.HandleFunc("POST /login", handlers.LoginHandler)
+	http.HandleFunc("GET /profile", middleware.AuthMiddleware(handlers.ProfileHandler))
+	http.HandleFunc("PATCH /profile", middleware.AuthMiddleware(handlers.UpdateProfileHandler))
+	http.HandleFunc("POST /logout", middleware.AuthMiddleware(handlers.LogoutHandler))
+	http.HandleFunc("PUT /change-password", middleware.AuthMiddleware(handlers.ChangePasswordHandler))
+	http.HandleFunc("DELETE /account", middleware.AuthMiddleware(handlers.DeleteAccountHandler))
+
+	fmt.Printf("Sunucu :%v portunda çalışıyor...", port)
+	log.Fatal(http.ListenAndServe(":"+port, nil))
 }

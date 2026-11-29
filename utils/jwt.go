@@ -2,12 +2,20 @@ package utils
 
 import (
 	"errors"
+	"os"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
-var jwtSecret = []byte("cok-gizli-super-guvenli-anahtar-2026")
+func getJWTSecret() ([]byte, error) {
+	secret := os.Getenv("JWT_SECRET")
+	if secret == "" {
+		return nil, errors.New("JWT_SECRET ortam değişkeni tanımlanmamış.")
+	}
+
+	return []byte(secret), nil
+}
 
 type Claims struct {
 	UserName string `json:"username"`
@@ -15,6 +23,10 @@ type Claims struct {
 }
 
 func GenerateJWT(username string) (string, error) {
+	jwtSecret, err := getJWTSecret()
+	if err != nil {
+		return "", err
+	}
 	expirationTime := time.Now().Add(1 * time.Hour)
 	claims := &Claims{
 		UserName: username,
@@ -29,6 +41,11 @@ func GenerateJWT(username string) (string, error) {
 }
 
 func ValidateJWT(tokenString string) (*Claims, error) {
+	jwtSecret, err := getJWTSecret()
+	if err != nil {
+		return nil, err
+	}
+
 	claims := &Claims{}
 	token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
