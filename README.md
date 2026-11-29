@@ -1,6 +1,6 @@
 # Auth with Go
 
-Bu projede Go dilinin tüm yetkinliklerini kavrayabilmek ve öğrenebilmek için yapay zeka kullanmadan tüm her şeyi kendim yazdığım; bilmediğim yerleri internetten, forumlardan araştırdığım bir Auth sistemi yaptım.
+Bu projede Go dilinin tüm yetkinliklerini kavrayabilmek ve öğrenebilmek için yapay zeka kullanmadan tüm her şeyi kendim yazdığım; bilmediğim yerleri internetten, forumlardan araştırdığım, ileride kendi uygulamalarımda ortak olarak kullanabileceğim mikroservis mantığında bir Auth sistemi yaptım.
 
 İlk gün başladığımda ilk önce `User` mantığını kurdum ve `AuthHandler` ı yaptım (`68c1bee`).
 
@@ -9,6 +9,8 @@ Bu projede Go dilinin tüm yetkinliklerini kavrayabilmek ve öğrenebilmek için
 Üçüncü gün `/logout` kapısını yazdım ve kalıcı veritabanı için SQL yapısını kurdum.
 
 Dördüncü gün bellek tabanlı oturum (Session) yapısını tamamen kaldırıp durumsuz (stateless) **JWT (JSON Web Token)** mimarisine geçiş yaptım.
+
+Beşinci gün yapılandırma güvenliği için ortam değişkenlerini (`.env`) kod dışına taşıdım ve pointer tabanlı kısmi güncelleme (`PATCH /profile`), şifre değiştirme (`PUT /change-password`) ve hesap silme (`DELETE /account`) uç noktalarını ekleyerek tam yaşam döngüsü (CRUD) desteğini tamamladım.
 
 ## Roadmap
 
@@ -19,13 +21,13 @@ Dördüncü gün bellek tabanlı oturum (Session) yapısını tamamen kaldırıp
 - [x] **Oturum Sonlandırma:** Sunucu ve istemci (Cookie) taraflı `/logout` mekanizması.
 - [x] **Kalıcı Veritabanı (SQLite):** Verilerin disk üzerinde kalıcı saklanması için `database/sql` ve `modernc.org/sqlite` entegrasyonu.
 - [x] **JWT Mimarisi:** `golang-jwt/jwt/v5` ile imzalı token üretimi, doğrulaması ve hem `Bearer` header hem `HttpOnly` cookie desteği.
+- [x] **Ortam Değişkenleri (`.env`):** `joho/godotenv` ile gizli JWT anahtarı (`JWT_SECRET`), veritabanı yolu ve sunucu port ayarlarının kod dışına taşınması.
+- [x] **Hesap Yönetimi & Profil Özelleştirmesi (CRUD):** Pointer kullanarak kısmi profil güncelleme (`PATCH /profile`), şifre değiştirme (`PUT /change-password`) ve hesap silme (`DELETE /account`) uç noktaları.
 
 ### Planlananlar
-- [ ] **Ortam Değişkenleri (`.env`):** Gizli JWT anahtarı (`jwtSecret`) ve sunucu port ayarlarının kod dışına taşınması.
 - [ ] **Access & Refresh Token Yapısı:** Kısa ömürlü Access Token ve uzun ömürlü Refresh Token ile `/refresh` oturum yenileme mekanizması.
-- [ ] **Hesap Yönetimi (CRUD):** Şifre değiştirme (`PUT /change-password`) ve hesap silme (`DELETE /account`) uç noktaları.
+- [ ] **Mikroservis Entegrasyon Standartları:** Diğer uygulamaların ve servislerin token doğrulayabilmesi için `/verify` uç noktası, CORS yapılandırması ve standart JSON hata/yanıt şablonları.
 - [ ] **Test & Güvenlik Sertleştirmesi:** Birim testlerinin (`_test.go`) yazılması ve brute-force saldırılarına karşı Rate Limiting eklenmesi.
-- [ ] **Hesap düzenleme ve profil özelleştirmesi:** Şu an yaptığım auth sistemi genel olarak kendi uygulamalarımda kullanabileceğim bir auth sistemi olacak. Bu yüzden microservice mantığında olacak şekilde bu özellikler de eklenecek.
 
 ## Screenshot
 
