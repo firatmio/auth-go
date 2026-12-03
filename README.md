@@ -12,6 +12,8 @@ Dördüncü gün bellek tabanlı oturum (Session) yapısını tamamen kaldırıp
 
 Beşinci gün yapılandırma güvenliği için ortam değişkenlerini (`.env`) kod dışına taşıdım ve pointer tabanlı kısmi güncelleme (`PATCH /profile`), şifre değiştirme (`PUT /change-password`) ve hesap silme (`DELETE /account`) uç noktalarını ekleyerek tam yaşam döngüsü (CRUD) desteğini tamamladım.
 
+Altıncı gün kısa ömürlü (15 dk) Access Token ve veritabanında saklanan uzun ömürlü (7 gün) Refresh Token yapısına geçerek `/refresh` üzerinden **Token Rotation** ve sunucu taraflı oturum iptali (revocation) mekanizmasını kurdum.
+
 ## Roadmap
 
 ### Tamamlananlar
@@ -23,9 +25,9 @@ Beşinci gün yapılandırma güvenliği için ortam değişkenlerini (`.env`) k
 - [x] **JWT Mimarisi:** `golang-jwt/jwt/v5` ile imzalı token üretimi, doğrulaması ve hem `Bearer` header hem `HttpOnly` cookie desteği.
 - [x] **Ortam Değişkenleri (`.env`):** `joho/godotenv` ile gizli JWT anahtarı (`JWT_SECRET`), veritabanı yolu ve sunucu port ayarlarının kod dışına taşınması.
 - [x] **Hesap Yönetimi & Profil Özelleştirmesi (CRUD):** Pointer kullanarak kısmi profil güncelleme (`PATCH /profile`), şifre değiştirme (`PUT /change-password`) ve hesap silme (`DELETE /account`) uç noktaları.
+- [x] **Access & Refresh Token Yapısı:** Kısa ömürlü Access Token, SQLite destekli uzun ömürlü Refresh Token, `/refresh` ile token rotasyonu ve şifre değişikliği/çıkışta token iptali.
 
 ### Planlananlar
-- [ ] **Access & Refresh Token Yapısı:** Kısa ömürlü Access Token ve uzun ömürlü Refresh Token ile `/refresh` oturum yenileme mekanizması.
 - [ ] **Mikroservis Entegrasyon Standartları:** Diğer uygulamaların ve servislerin token doğrulayabilmesi için `/verify` uç noktası, CORS yapılandırması ve standart JSON hata/yanıt şablonları.
 - [ ] **Test & Güvenlik Sertleştirmesi:** Birim testlerinin (`_test.go`) yazılması ve brute-force saldırılarına karşı Rate Limiting eklenmesi.
 
