@@ -10,6 +10,8 @@ import (
 	"main/models"
 	"main/utils"
 	"net/http"
+	"os"
+	"time"
 )
 
 func generateRandomID() (string, error) {
@@ -107,25 +109,53 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) { // /login
 		return
 	}
 
-	token, err := utils.GenerateJWT(user.UserName)
+	accessToken, err := utils.GenerateJWT(user.UserName) // önceden direkt `token` idi adı sadece değişti aynı değeri iki kez ayrı ayrı tanımlamamak için burda birleştirdim.
+	if err != nil {
+		http.Error(w, "Bir hata meydana geldi", http.StatusInternalServerError)
+		return
+	}
+	refreshToken, err := utils.GenerateRefreshToken()
+	if err != nil {
+		http.Error(w, "Bir hata meydana geldi", http.StatusInternalServerError)
+		return
+	}
+	expiresAt := time.Now().UTC().Add(7 * 24 * time.Hour) // 7 gün
+
+	err = database.SaveRefreshToken(refreshToken, user.UserName, expiresAt)
 
 	if err != nil {
 		http.Error(w, "Bir hata meydana geldi", http.StatusInternalServerError)
 		return
 	}
 
+	isProd := os.Getenv("ENV") == "production"
+
 	http.SetCookie(w, &http.Cookie{
 		Name:     "jwt",
-		Value:    token,
+		Value:    accessToken,
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		MaxAge:   3600,
+		MaxAge:   900, // 15 dakika
+		Secure:   isProd,
+		Expires:  time.Now().Add(15 * time.Minute),
+	})
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "refresh_token",
+		Value:    refreshToken,
+		Path:     "/refresh",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   604800, // 7 gün,
+		Secure:   isProd,
+		Expires:  time.Now().Add(7 * 24 * time.Hour),
 	})
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{
-		"token": token,
+	json.NewEncoder(w).Encode(models.TokenResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
 	})
 }
 
@@ -133,6 +163,27 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Sadece POST metodu destekleniyor", http.StatusMethodNotAllowed)
 		return
+	}
+
+	var refreshToken string
+
+	var req models.RefreshRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err == nil && req.RefreshToken != "" {
+		refreshToken = req.RefreshToken
+	}
+	defer r.Body.Close()
+
+	if refreshToken == "" {
+		if cookie, err := r.Cookie("refresh_token"); err == nil {
+			refreshToken = cookie.Value
+		}
+	}
+
+	if refreshToken != "" {
+		if err := database.DeleteRefreshToken(refreshToken); err != nil {
+			http.Error(w, "Oturum sonlandırılamadı", http.StatusInternalServerError)
+			return
+		}
 	}
 
 	http.SetCookie(w, &http.Cookie{
@@ -144,8 +195,16 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 		MaxAge:   -1,
 	})
 
-	w.WriteHeader(http.StatusOK)
+	http.SetCookie(w, &http.Cookie{
+		Name:     "refresh_token",
+		Value:    "",
+		Path:     "/refresh",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   -1,
+	})
 
+	w.WriteHeader(http.StatusOK)
 }
 
 func ProfileHandler(w http.ResponseWriter, r *http.Request) {
@@ -276,6 +335,9 @@ func ChangePasswordHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Bir hata oluştu", http.StatusInternalServerError)
 			return
 		}
+
+		database.DeleteAllUserRefreshToken(user.UserName)
+
 		w.WriteHeader(http.StatusOK)
 	} else {
 		http.Error(w, "Mevcut şifreyi yanlış girdiniz", http.StatusUnauthorized)
@@ -319,8 +381,23 @@ func DeleteAccountHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		err := database.DeleteAllUserRefreshToken(username)
+		if err != nil {
+			http.Error(w, "Bir sorun oluştu", http.StatusInternalServerError)
+			return
+		}
+
 		http.SetCookie(w, &http.Cookie{
 			Name:     "jwt",
+			Value:    "",
+			Path:     "/",
+			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+			MaxAge:   -1,
+		})
+
+		http.SetCookie(w, &http.Cookie{
+			Name:     "refresh_token",
 			Value:    "",
 			Path:     "/",
 			HttpOnly: true,
@@ -333,4 +410,91 @@ func DeleteAccountHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Şifreyi doğru girdiğinizden emin olun", http.StatusUnauthorized)
 		return
 	}
+}
+
+func RefreshHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Sadece POST metodu destekleniyor", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req models.RefreshRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Geçersiz JSON formatı", http.StatusBadRequest)
+		return
+	}
+	defer r.Body.Close()
+
+	if req.RefreshToken == "" {
+		http.Error(w, "Token bulunamadı", http.StatusBadRequest) // hata türü
+		return
+	}
+
+	username, expiresAt, err := database.GetRefreshToken(req.RefreshToken)
+	if err != nil {
+		http.Error(w, "Oturum bulunamadı", http.StatusUnauthorized)
+		return
+	}
+
+	if time.Now().UTC().After(expiresAt) {
+		database.DeleteRefreshToken(req.RefreshToken)
+		http.Error(w, "Oturum süresi doldu", http.StatusUnauthorized)
+		return
+	}
+
+	err = database.DeleteRefreshToken(req.RefreshToken)
+	if err != nil {
+		http.Error(w, "Bir sorun oluştu", http.StatusInternalServerError)
+		return
+	}
+
+	accessToken, err := utils.GenerateJWT(username)
+	if err != nil {
+		http.Error(w, "Bir hata meydana geldi", http.StatusInternalServerError)
+		return
+	}
+	refreshToken, err := utils.GenerateRefreshToken()
+	if err != nil {
+		http.Error(w, "Bir hata meydana geldi", http.StatusInternalServerError)
+		return
+	}
+
+	expiresAt = time.Now().UTC().Add(7 * 24 * time.Hour) // 7 gün
+
+	err = database.SaveRefreshToken(refreshToken, username, expiresAt)
+
+	if err != nil {
+		http.Error(w, "Bir hata meydana geldi", http.StatusInternalServerError)
+		return
+	}
+
+	isProd := os.Getenv("ENV") == "production"
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "jwt",
+		Value:    accessToken,
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   900, // 15 dakika
+		Secure:   isProd,
+		Expires:  time.Now().Add(15 * time.Minute),
+	})
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "refresh_token",
+		Value:    refreshToken,
+		Path:     "/refresh",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   604800, // 7 gün,
+		Secure:   isProd,
+		Expires:  time.Now().Add(7 * 24 * time.Hour),
+	})
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(models.TokenResponse{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+	})
 }

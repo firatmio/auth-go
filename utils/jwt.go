@@ -1,7 +1,10 @@
 package utils
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
+	"fmt"
 	"os"
 	"time"
 
@@ -22,12 +25,20 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
+func GenerateRefreshToken() (string, error) {
+	bytes := make([]byte, 32) // 256-bit
+	if _, err := rand.Read(bytes); err != nil {
+		return "", fmt.Errorf("refresh token üretilemedi: %w", err)
+	}
+	return hex.EncodeToString(bytes), nil
+}
+
 func GenerateJWT(username string) (string, error) {
 	jwtSecret, err := getJWTSecret()
 	if err != nil {
 		return "", err
 	}
-	expirationTime := time.Now().Add(1 * time.Hour)
+	expirationTime := time.Now().Add(15 * time.Minute)
 	claims := &Claims{
 		UserName: username,
 		RegisteredClaims: jwt.RegisteredClaims{
