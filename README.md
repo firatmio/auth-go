@@ -14,6 +14,8 @@ Beşinci gün yapılandırma güvenliği için ortam değişkenlerini (`.env`) k
 
 Altıncı gün kısa ömürlü (15 dk) Access Token ve veritabanında saklanan uzun ömürlü (7 gün) Refresh Token yapısına geçerek `/refresh` üzerinden **Token Rotation** ve sunucu taraflı oturum iptali (revocation) mekanizmasını kurdum.
 
+Yedinci gün mikroservis entegrasyon standartlarını tamamladım: standart JSON yanıt/hata zarfları (`APIResponse`), diğer servislerin ve API Gateway'lerin token doğrulayabileceği `GET /verify` uç noktası (`X-User-ID` & `X-Username` header desteğiyle) ve `.env` tabanlı CORS middleware katmanını ekledim.
+
 ## Roadmap
 
 ### Tamamlananlar
@@ -26,12 +28,21 @@ Altıncı gün kısa ömürlü (15 dk) Access Token ve veritabanında saklanan u
 - [x] **Ortam Değişkenleri (`.env`):** `joho/godotenv` ile gizli JWT anahtarı (`JWT_SECRET`), veritabanı yolu ve sunucu port ayarlarının kod dışına taşınması.
 - [x] **Hesap Yönetimi & Profil Özelleştirmesi (CRUD):** Pointer kullanarak kısmi profil güncelleme (`PATCH /profile`), şifre değiştirme (`PUT /change-password`) ve hesap silme (`DELETE /account`) uç noktaları.
 - [x] **Access & Refresh Token Yapısı:** Kısa ömürlü Access Token, SQLite destekli uzun ömürlü Refresh Token, `/refresh` ile token rotasyonu ve şifre değişikliği/çıkışta token iptali.
+- [x] **Mikroservis Entegrasyon Standartları:** Diğer uygulamaların ve servislerin token doğrulayabilmesi için `GET /verify` uç noktası, CORS yapılandırması ve standart JSON hata/yanıt şablonları (`utils.WriteJSON` & `utils.WriteError`).
 
 ### Planlananlar
-- [ ] **Mikroservis Entegrasyon Standartları:** Diğer uygulamaların ve servislerin token doğrulayabilmesi için `/verify` uç noktası, CORS yapılandırması ve standart JSON hata/yanıt şablonları.
 - [ ] **Test & Güvenlik Sertleştirmesi:** Birim testlerinin (`_test.go`) yazılması ve brute-force saldırılarına karşı Rate Limiting eklenmesi.
 
-## Screenshot
+## Screenshots
 
-![Screenshot](./.github/assets/screenshot.png)
+### JWT Doğrulama & Korumalı Profil Erişimi
+![JWT Auth](./.github/assets/screenshot.png)
 > *Kayıtlı olan bir kullanıcının JWT ile tanınması*
+
+### Access & Refresh Token Rotation ve Güvenli Çıkış
+![Token Rotation](./.github/assets/token-rotation.png)
+> *`/refresh` ile token rotasyonu, eski refresh token'ın replay saldırısına karşı reddedilmesi ve `/logout` sonrası oturum iptali*
+
+### Mikroservis Doğrulama (`/verify`) & CORS
+![Verify and CORS](./.github/assets/verify-cors.png)
+> *Servisler arası token doğrulama (`X-User-ID` / `X-Username` header'ları), standart JSON hata/yanıt zarfları ve CORS preflight kontrolü*

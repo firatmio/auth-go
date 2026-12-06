@@ -34,7 +34,8 @@ func main() {
 	http.HandleFunc("PUT /change-password", middleware.AuthMiddleware(handlers.ChangePasswordHandler))
 	http.HandleFunc("DELETE /account", middleware.AuthMiddleware(handlers.DeleteAccountHandler))
 	http.HandleFunc("POST /refresh", handlers.RefreshHandler)
+	http.HandleFunc("GET /verify", middleware.AuthMiddleware(handlers.VerifyHandler))
 
 	fmt.Printf("Sunucu :%v portunda çalışıyor...", port)
-	log.Fatal(http.ListenAndServe(":"+port, nil))
+	log.Fatal(http.ListenAndServe(":"+port, middleware.CORSMiddleware(http.DefaultServeMux)))
 }

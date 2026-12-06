@@ -23,13 +23,13 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 		}
 
 		if tokenString == "" {
-			http.Error(w, "Yetkilendirme bilgisi bulunamadı", http.StatusUnauthorized)
+			utils.WriteError(w, "Yetkilendirme bilgisi bulunamadı", http.StatusUnauthorized)
 			return
 		}
 
 		claims, err := utils.ValidateJWT(tokenString)
 		if err != nil {
-			http.Error(w, "Geçersiz veya süresi dolmuş token", http.StatusUnauthorized)
+			utils.WriteError(w, "Geçersiz veya süresi dolmuş token", http.StatusUnauthorized)
 			return
 		}
 
