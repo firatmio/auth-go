@@ -2,9 +2,10 @@ package database
 
 import (
 	"database/sql"
-	"main/models"
 	"os"
 	"time"
+
+	"github.com/firatmio/auth-go/models"
 
 	_ "modernc.org/sqlite"
 )

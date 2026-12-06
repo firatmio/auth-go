@@ -6,12 +6,13 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"main/database"
-	"main/models"
-	"main/utils"
 	"net/http"
 	"os"
 	"time"
+
+	"github.com/firatmio/auth-go/database"
+	"github.com/firatmio/auth-go/models"
+	"github.com/firatmio/auth-go/utils"
 )
 
 func generateRandomID() (string, error) {

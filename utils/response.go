@@ -2,8 +2,9 @@ package utils
 
 import (
 	"encoding/json"
-	"main/models"
 	"net/http"
+
+	"github.com/firatmio/auth-go/models"
 )
 
 func WriteJSON(w http.ResponseWriter, status int, data any, message string) {

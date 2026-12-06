@@ -2,10 +2,11 @@ package middleware
 
 import (
 	"context"
-	"main/models"
-	"main/utils"
 	"net/http"
 	"strings"
+
+	"github.com/firatmio/auth-go/models"
+	"github.com/firatmio/auth-go/utils"
 )
 
 func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {

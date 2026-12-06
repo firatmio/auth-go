@@ -44,16 +44,63 @@ Yedinci gün mikroservis entegrasyon standartlarını tamamladım: standart JSON
 - [ ] **İstemci SDK & Hazır Middleware Paketleri:** Harici Go servisleri için tak-çalıştır doğrulama middleware paketi ve frontend projeleri için hafif, sıfır bağımlılıklı TypeScript/JS istemci kütüphanesi.
 - [ ] **Containerization & Release (Docker v1.0):** `CGO_ENABLED=0` statik binary derlemesi ile multi-stage `Dockerfile`, `docker-compose.yml` ve açık kaynak v1.0 sürüm paketlemesi.
 
+## Mevcut API Uç Noktaları
+
+| Metod | Endpoint | Yetkilendirme | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/register` | Yok | Yeni kullanıcı kaydı oluşturur |
+| `POST` | `/login` | Yok | Giriş yapar, Access ve Refresh token döner |
+| `POST` | `/refresh` | Refresh Token | Token rotasyonu ile yeni Access/Refresh token üretir |
+| `GET` | `/verify` | Bearer Token | Diğer servisler için token doğrular (`X-User-ID`, `X-Username`) |
+| `GET` | `/profile` | Bearer / Cookie | Giriş yapan kullanıcının profil bilgilerini döner |
+| `PATCH` | `/profile` | Bearer / Cookie | Profil bilgilerini kısmi olarak günceller |
+| `PUT` | `/change-password` | Bearer / Cookie | Kullanıcı şifresini günceller ve eski oturumları iptal eder |
+| `POST` | `/logout` | Bearer / Cookie | Oturumu kapatır ve refresh token'ı geçersiz kılar |
+| `DELETE` | `/account` | Bearer / Cookie | Kullanıcı hesabını ve bağlı oturumları siler |
+
 ## Screenshots
 
-### JWT Doğrulama & Korumalı Profil Erişimi
+<details>
+<summary><b>1. JWT Doğrulama & Korumalı Profil Erişimi</b></summary>
+
 ![JWT Auth](./.github/assets/screenshot.png)
 > *Kayıtlı olan bir kullanıcının JWT ile tanınması*
 
-### Access & Refresh Token Rotation ve Güvenli Çıkış
+</details>
+
+<details>
+<summary><b>2. Access & Refresh Token Rotation ve Güvenli Çıkış</b></summary>
+
 ![Token Rotation](./.github/assets/token-rotation.png)
 > *`/refresh` ile token rotasyonu, eski refresh token'ın replay saldırısına karşı reddedilmesi ve `/logout` sonrası oturum iptali*
 
-### Mikroservis Doğrulama (`/verify`) & CORS
+</details>
+
+<details>
+<summary><b>3. Mikroservis Doğrulama (<code>/verify</code>) & CORS</b></summary>
+
 ![Verify and CORS](./.github/assets/verify-cors.png)
 > *Servisler arası token doğrulama (`X-User-ID` / `X-Username` header'ları), standart JSON hata/yanıt zarfları ve CORS preflight kontrolü*
+
+</details>
+
+## Kurulum ve Çalıştırma
+
+Projeyi kendi bilgisayarında ayağa kaldırmak istersen sırasıyla şunları çalıştırman yeterli:
+
+```bash
+# 1. Repoyu klonla ve klasöre gir
+git clone https://github.com/firatmio/auth-go.git
+cd auth-go
+
+# 2. Örnek env dosyasını kopyala ve kendi ayarlarına göre düzenle
+cp .env.example .env
+
+# 3. Bağımlılıkları indir
+go mod tidy
+
+# 4. Sunucuyu başlat
+go run main.go
+```
+
+> **Not:** Sunucuyu ayağa kaldırmadan önce `.env` dosyasındaki `JWT_SECRET` değerini değiştirmeyi ve başka bir porttan istek atacaksan `ALLOWED_ORIGINS` kısmına eklemeyi unutma.

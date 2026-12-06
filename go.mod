@@ -1,4 +1,4 @@
-module main
+module github.com/firatmio/auth-go
 
 go 1.27.4
 

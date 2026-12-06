@@ -3,9 +3,9 @@ package main
 import (
 	"fmt"
 	"log"
-	"main/database"
-	"main/handlers"
-	"main/middleware"
+	"github.com/firatmio/auth-go/database"
+	"github.com/firatmio/auth-go/handlers"
+	"github.com/firatmio/auth-go/middleware"
 	"net/http"
 	"os"
 
