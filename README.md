@@ -31,14 +31,18 @@ Yedinci gün mikroservis entegrasyon standartlarını tamamladım: standart JSON
 - [x] **Mikroservis Entegrasyon Standartları:** Diğer uygulamaların ve servislerin token doğrulayabilmesi için `GET /verify` uç noktası, CORS yapılandırması ve standart JSON hata/yanıt şablonları (`utils.WriteJSON` & `utils.WriteError`).
 
 ### Planlananlar
-- [ ] **Eşzamanlılık & Dayanıklılık:** Brute-force saldırılarına karşı IP tabanlı Rate Limiting (`sync.Mutex`), süresi dolmuş refresh token'ları temizleyen arka plan işçisi (`goroutine` & `time.Ticker`) ve Graceful Shutdown (`os/signal`).
-- [ ] **Otomatize Test Mimarisi:** `testing` ve `net/http/httptest` paketleriyle Table-Driven birim ve entegrasyon testlerinin (`_test.go`) yazılması.
+- [ ] **Eşzamanlılık, Rate Limiting & Proxy Desteği:** Brute-force saldırılarına karşı gerçek istemci IP'si (`X-Forwarded-For` / `X-Real-IP`) uyumlu Rate Limiting (`sync.Mutex`), süresi dolmuş token'ları temizleyen arka plan işçisi (`goroutine` & `time.Ticker`) ve Graceful Shutdown (`os/signal`).
+- [ ] **Veritabanı Migration & SQLite Optimizasyonu:** Eşzamanlı trafikte kilitlenmeleri önlemek için `PRAGMA journal_mode=WAL` & `busy_timeout` yapılandırması ve sürümler arası güvenli şema güncellemeleri için `schema_migrations` altyapısı.
+- [ ] **Otomatize Test Mimarisi:** `testing` ve `net/http/httptest` paketleriyle bellek içi SQLite (`:memory:`) üzerinde Table-Driven birim ve entegrasyon testlerinin (`_test.go`) yazılması.
 - [ ] **Gözlemlenebilirlik & Asenkron Audit Log:** `log/slog` ile yapısal JSON loglama, `X-Request-ID` izleme ve Go `channel` tabanlı arka plan işçisiyle güvenlik olaylarının (`audit_logs`) kaydedilmesi.
-- [ ] **E-Posta Doğrulama Sistemi:** `net/smtp` ve `html/template` ile harici kütüphane kullanmadan doğrulama kodu/linki gönderimi ve `POST /verify-email` akışı.
+- [ ] **Gelişmiş Oturum Güvenliği & Cihaz Yönetimi:** Çalınan refresh token tekrar kullanıldığında tüm oturum ailesini iptal eden *Token Reuse Detection* mekanizması ve `user_agent` / IP takibiyle aktif oturumları listeleme (`GET /sessions`) ve uzaktan sonlandırma (`DELETE /sessions/{id}`).
+- [ ] **E-Posta Doğrulama & Şifre Sıfırlama Akışı:** `net/smtp` ve `html/template` ile harici SDK kullanmadan e-posta doğrulama (`POST /verify-email`) ve tek kullanımlık token tabanlı şifre sıfırlama (`POST /forgot-password`, `POST /reset-password`).
 - [ ] **Çoklu Uygulama (Multi-App) Metadata & Auth Hooks:** `json.RawMessage` ile uygulamaya özel dinamik veri saklama (`user_app_metadata`) ve HMAC imzalı senkron/asenkron Webhook (`validation_url` / `event_url`) doğrulama kancaları.
 - [ ] **Yetkilendirme (RBAC) & M2M API Key:** Rol bazlı erişim kontrolü (`admin`/`user` middleware) ve mikroservisler arası iletişim için SHA-256 hash'li `X-API-Key` doğrulaması.
-- [ ] **İki Aşamalı Doğrulama (2FA - TOTP):** Harici kütüphane kullanmadan Go standart `crypto` paketleriyle RFC 6238 uyumlu TOTP ve kurtarma kodları implementasyonu.
-- [ ] **Containerization (Docker):** `CGO_ENABLED=0` statik binary derlemesi ile multi-stage `Dockerfile` ve `docker-compose.yml` yapılandırması.
+- [ ] **İki Aşamalı Doğrulama (2FA - TOTP) & OAuth2:** Harici kütüphane kullanmadan Go standart `crypto` paketleriyle RFC 6238 uyumlu TOTP + kurtarma kodları ve Authorization Code Flow ile sosyal giriş (GitHub/Google) veya Magic Link desteği.
+- [ ] **Gömülü Admin Paneli (`//go:embed`):** Go `embed` paketiyle tek binary içine gömülen web yönetim arayüzü (`/admin`) üzerinden kullanıcı, oturum, uygulama, webhook ve audit log yönetimi.
+- [ ] **İstemci SDK & Hazır Middleware Paketleri:** Harici Go servisleri için tak-çalıştır doğrulama middleware paketi ve frontend projeleri için hafif, sıfır bağımlılıklı TypeScript/JS istemci kütüphanesi.
+- [ ] **Containerization & Release (Docker v1.0):** `CGO_ENABLED=0` statik binary derlemesi ile multi-stage `Dockerfile`, `docker-compose.yml` ve açık kaynak v1.0 sürüm paketlemesi.
 
 ## Screenshots
 
