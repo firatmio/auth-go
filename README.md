@@ -34,6 +34,8 @@ Yedinci gün mikroservis entegrasyon standartlarını tamamladım: standart JSON
 - [ ] **Eşzamanlılık & Dayanıklılık:** Brute-force saldırılarına karşı IP tabanlı Rate Limiting (`sync.Mutex`), süresi dolmuş refresh token'ları temizleyen arka plan işçisi (`goroutine` & `time.Ticker`) ve Graceful Shutdown (`os/signal`).
 - [ ] **Otomatize Test Mimarisi:** `testing` ve `net/http/httptest` paketleriyle Table-Driven birim ve entegrasyon testlerinin (`_test.go`) yazılması.
 - [ ] **Gözlemlenebilirlik & Asenkron Audit Log:** `log/slog` ile yapısal JSON loglama, `X-Request-ID` izleme ve Go `channel` tabanlı arka plan işçisiyle güvenlik olaylarının (`audit_logs`) kaydedilmesi.
+- [ ] **E-Posta Doğrulama Sistemi:** `net/smtp` ve `html/template` ile harici kütüphane kullanmadan doğrulama kodu/linki gönderimi ve `POST /verify-email` akışı.
+- [ ] **Çoklu Uygulama (Multi-App) Metadata & Auth Hooks:** `json.RawMessage` ile uygulamaya özel dinamik veri saklama (`user_app_metadata`) ve HMAC imzalı senkron/asenkron Webhook (`validation_url` / `event_url`) doğrulama kancaları.
 - [ ] **Yetkilendirme (RBAC) & M2M API Key:** Rol bazlı erişim kontrolü (`admin`/`user` middleware) ve mikroservisler arası iletişim için SHA-256 hash'li `X-API-Key` doğrulaması.
 - [ ] **İki Aşamalı Doğrulama (2FA - TOTP):** Harici kütüphane kullanmadan Go standart `crypto` paketleriyle RFC 6238 uyumlu TOTP ve kurtarma kodları implementasyonu.
 - [ ] **Containerization (Docker):** `CGO_ENABLED=0` statik binary derlemesi ile multi-stage `Dockerfile` ve `docker-compose.yml` yapılandırması.
