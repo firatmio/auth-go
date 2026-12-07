@@ -16,6 +16,8 @@ Altıncı gün kısa ömürlü (15 dk) Access Token ve veritabanında saklanan u
 
 Yedinci gün mikroservis entegrasyon standartlarını tamamladım: standart JSON yanıt/hata zarfları (`APIResponse`), diğer servislerin ve API Gateway'lerin token doğrulayabileceği `GET /verify` uç noktası (`X-User-ID` & `X-Username` header desteğiyle) ve `.env` tabanlı CORS middleware katmanını ekledim.
 
+Sekizinci gün eşzamanlılık (concurrency) ve sunucu dayanıklılığı tarafını kurdum: `sync.Mutex` ve reverse proxy başlıklarıyla (`X-Forwarded-For` / `X-Real-IP`) uyumlu IP tabanlı Rate Limiter, süresi dolan refresh token'ları ve bellek kayıtlarını periyodik temizleyen arka plan işçileri (`goroutine` & `time.Ticker`) ve aktif istekleri kesmeden sunucuyu kapatan Graceful Shutdown (`os/signal` & `sync.WaitGroup`) yapısını ekledim.
+
 ## Roadmap
 
 ### Tamamlananlar
@@ -29,9 +31,9 @@ Yedinci gün mikroservis entegrasyon standartlarını tamamladım: standart JSON
 - [x] **Hesap Yönetimi & Profil Özelleştirmesi (CRUD):** Pointer kullanarak kısmi profil güncelleme (`PATCH /profile`), şifre değiştirme (`PUT /change-password`) ve hesap silme (`DELETE /account`) uç noktaları.
 - [x] **Access & Refresh Token Yapısı:** Kısa ömürlü Access Token, SQLite destekli uzun ömürlü Refresh Token, `/refresh` ile token rotasyonu ve şifre değişikliği/çıkışta token iptali.
 - [x] **Mikroservis Entegrasyon Standartları:** Diğer uygulamaların ve servislerin token doğrulayabilmesi için `GET /verify` uç noktası, CORS yapılandırması ve standart JSON hata/yanıt şablonları (`utils.WriteJSON` & `utils.WriteError`).
+- [x] **Eşzamanlılık, Rate Limiting & Proxy Desteği:** Brute-force saldırılarına karşı gerçek istemci IP'si (`X-Forwarded-For` / `X-Real-IP`) uyumlu Rate Limiting (`sync.Mutex`), süresi dolmuş token'ları temizleyen arka plan işçisi (`goroutine` & `time.Ticker`) ve Graceful Shutdown (`os/signal`).
 
 ### Planlananlar
-- [ ] **Eşzamanlılık, Rate Limiting & Proxy Desteği:** Brute-force saldırılarına karşı gerçek istemci IP'si (`X-Forwarded-For` / `X-Real-IP`) uyumlu Rate Limiting (`sync.Mutex`), süresi dolmuş token'ları temizleyen arka plan işçisi (`goroutine` & `time.Ticker`) ve Graceful Shutdown (`os/signal`).
 - [ ] **Veritabanı Migration & SQLite Optimizasyonu:** Eşzamanlı trafikte kilitlenmeleri önlemek için `PRAGMA journal_mode=WAL` & `busy_timeout` yapılandırması ve sürümler arası güvenli şema güncellemeleri için `schema_migrations` altyapısı.
 - [ ] **Otomatize Test Mimarisi:** `testing` ve `net/http/httptest` paketleriyle bellek içi SQLite (`:memory:`) üzerinde Table-Driven birim ve entegrasyon testlerinin (`_test.go`) yazılması.
 - [ ] **Gözlemlenebilirlik & Asenkron Audit Log:** `log/slog` ile yapısal JSON loglama, `X-Request-ID` izleme ve Go `channel` tabanlı arka plan işçisiyle güvenlik olaylarının (`audit_logs`) kaydedilmesi.

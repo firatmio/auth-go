@@ -1,6 +1,7 @@
 package database
 
 import (
+	"context"
 	"database/sql"
 	"os"
 	"time"
@@ -44,6 +45,36 @@ func InitDB() error {
 
 	_, err = DB.Exec(query)
 	return err
+}
+
+func DeleteExpiredRefreshTokens() (int64, error) {
+	query := `DELETE FROM refresh_tokens WHERE expires_at < ?`
+
+	res, err := DB.Exec(query, time.Now().UTC())
+	if err != nil {
+		return 0, err
+	}
+
+	rowsAffected, err := res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+
+	return rowsAffected, nil
+}
+
+func StartTokenCleanupWorker(ctx context.Context, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ticker.C:
+			DeleteExpiredRefreshTokens()
+		case <-ctx.Done():
+			return
+		}
+	}
 }
 
 func SaveRefreshToken(token, username string, expiresAt time.Time) error {
